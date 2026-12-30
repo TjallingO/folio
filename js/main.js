@@ -30,6 +30,7 @@ import { GROUPS, ORDERS, layout as arrangeLayout, sortBooks, loadShelves, saveSh
 import { chooseLook, coverPicture, hexToRgb, luminance } from './textures.js';
 import { PaperMaps } from './papermaps.js';
 import { resetBook } from './textbook.js';
+import { readAngleOf } from './reader-common.js';
 import { fromType, reliefOf, resolvePaper, loadLibraryPaper, saveLibraryPaper, loadLivingWear, saveLivingWear, loadStrongThrough, saveStrongThrough } from './paper.js';
 import { clamp, lerp } from './anim.js';
 
@@ -109,6 +110,7 @@ class App {
     this.libraryPaper = loadLibraryPaper(); // the paper of every book that hasn't one of its own
     this.livingWear = loadLivingWear(); // books wear as you read them (an option in Settings)
     this.strongThrough = loadStrongThrough(); // the other side's print shows more than it would (another)
+    this.readAngle = readAngleOf(pref('readAngle', '')); // how far an open book leans back, in degrees (another)
     this.handledCache = new WeakMap();
     this.theme = WALLS.some((w) => w.key === pref('theme', 'light')) ? pref('theme', 'light') : 'light';
     this.dirty = 3;
@@ -568,6 +570,22 @@ class App {
     this.strongThrough = !!on;
     saveStrongThrough(this.strongThrough);
     if (this.reader.isOpen) this.reader.applyPaper();
+    this.invalidate();
+  }
+
+  /** How far an open book leans back while you read, in degrees. `final`: false while the slider moves. */
+  setReadAngle(degrees, { final = true } = {})
+  {
+    this.readAngle = readAngleOf(degrees);
+    if (final)
+    {
+      setPref('readAngle', String(this.readAngle));
+    }
+    this.reader.angleChanged(final);
+    if (this.lexicon.on)
+    {
+      this.lexicon.resize(); // (a dictionary beside the book lies as it does)
+    }
     this.invalidate();
   }
 

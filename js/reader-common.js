@@ -2,7 +2,21 @@
 import * as THREE from 'three';
 
 export const DEG = Math.PI / 180;
-export const READ_PITCH = -22 * DEG;
+// How far an open book leans back while you read, in degrees (0: seen from right above). It can be changed in Settings;
+// the room's own daylight (roomlight.js) goes by the angle Folio comes with.
+export const READ_ANGLE = { min: 0, max: 45, own: 22 };
+export const READ_PITCH = -READ_ANGLE.own * DEG;
+
+/** An angle kept from another time, or the one Folio comes with. */
+export function readAngleOf(value)
+{
+  const deg = Number.parseFloat(value);
+  if (!Number.isFinite(deg))
+  {
+    return READ_ANGLE.own;
+  }
+  return Math.min(READ_ANGLE.max, Math.max(READ_ANGLE.min, Math.round(deg)));
+}
 
 export const _v = new THREE.Vector3();
 export const _q = new THREE.Quaternion();

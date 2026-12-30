@@ -5,6 +5,7 @@ import { sectionsOf } from './arrange.js';
 import { bare, folders, partsOf, way, within } from './places.js';
 import { fromOf, pageOf, readTo } from './leaves.js';
 import { BINDINGS, bindingKind, defaultBinding, setDefaultBinding } from './binding.js';
+import { READ_ANGLE } from './reader-common.js';
 import { GSM_RANGE, PAPER_ORDER, PAPER_TYPES, fullSettings } from './paper.js';
 import { SPINES } from './stamping.js';
 import * as store from './store.js';
@@ -17,6 +18,15 @@ import { SKIN_TILES, coverPic, spinePic, spineSize, tile } from './ui-pictures.j
 const bytes = (n) => (n > 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n > 1e6 ? `${(n / 1e6).toFixed(n > 1e7 ? 0 : 1)} MB` : `${Math.max(1, Math.round((n || 0) / 1e3))} KB`);
 const byTitle = (a, b) => (a.title || '').localeCompare(b.title || '', undefined, { sensitivity: 'base', numeric: true });
 const read = (m) => (m.pages ? Math.min(100, Math.round((100 * readTo(m)) / m.pages)) : 0);
+
+/** The slider for the reading angle, with a mark at the one Folio comes with. */
+function angleRow(value)
+{
+  const { min, max, own } = READ_ANGLE;
+  const mark = `<i style="left:calc(13px + (100% - 26px) * ${((own - min) / (max - min)).toFixed(4)})"></i>`;
+  const row = slider({ k: 'angle', min, max, step: 1, value, name: 'Reading angle', from: '<span>Tilt</span>', to: `<span data-v="angle">${value}°</span>` });
+  return row.replace('</span><span data-v', `${mark}</span><span data-v`);
+}
 
 /** A bin that asks before it acts: ✓ does it, × doesn't. */
 const binRow = (act, name, sure) => `<div class="confirm" data-ask="${act}">
@@ -341,6 +351,7 @@ export class PanelUI {
          <section><h3>Paper</h3><div id="pe-lib"></div></section>
          <section><div class="line"><span>Wears as you read</span><button type="button" class="switch" id="st-wear" role="switch" aria-checked="${app.livingWear}" aria-label="Books wear as you read them"></button></div>
          <div class="line"><span>Strong shine-through</span><button type="button" class="switch" id="st-through" role="switch" aria-checked="${app.strongThrough}" aria-label="The other side’s print shows through more strongly"></button></div></section>
+         <section><h3>Reading angle</h3><div id="st-angle">${angleRow(app.readAngle)}</div></section>
          <section><h3>New books</h3><div class="kinds" id="st-bind" role="radiogroup" aria-label="Binding for new books">${this.kinds(defaultBinding(), '#6b2238')}</div></section>
          <section><div class="line"><span>Storage</span><span class="quiet" id="st-storage"></span></div><div class="meter"><i id="st-bar"></i></div><div class="line" style="margin-top:6px"><span>Backup</span><span style="display:flex"><button type="button" class="ib" id="st-save" aria-label="Save everything in one file" title="Save everything in one file"${app.metas.length ? '' : ' disabled'}>${ICON.keep}</button><button type="button" class="ib" id="st-back" aria-label="Bring a backup back" title="Bring a backup back">${ICON.restore}</button></span></div><p class="quiet" id="st-keep" hidden>Add Folio to the Home Screen to keep your books safe.</p></section>
          ${wantsDesktop() ? `<section><div class="line"><span>Desktop app</span><a class="ib" id="st-desktop" href="${DESKTOP}" target="_blank" rel="noopener" aria-label="Download the desktop app" title="Download the desktop app">${ICON.desktop}</a></div></section>` : ''}
@@ -359,6 +370,16 @@ export class PanelUI {
       app.setStrongThrough(!app.strongThrough);
       through.setAttribute('aria-checked', String(app.strongThrough));
     });
+    const angle = body.querySelector('#st-angle');
+    const turn = function (e)
+    {
+      app.setReadAngle(e.target.value, { final: e.type === 'change' });
+      e.target.setAttribute('aria-valuetext', `${app.readAngle} degrees`);
+      angle.querySelector('[data-v]').textContent = `${app.readAngle}°`;
+      fill(e.target);
+    };
+    angle.addEventListener('input', turn);
+    angle.addEventListener('change', turn);
     body.querySelector('#st-save').addEventListener('click', () => app.backUp());
     body.querySelector('#st-back').addEventListener('click', () => $('backup-input').click());
     const bind = body.querySelector('#st-bind');
